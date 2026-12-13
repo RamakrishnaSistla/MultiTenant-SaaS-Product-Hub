@@ -1,0 +1,14 @@
+﻿flowchart TB
+  A["HTTP request<br/>Authorization: Bearer token"] --> B["UseExceptionHandler<br/>(ApiExceptionHandler → problem details)"]
+  B --> C["UseCors"]
+  C --> D["UseAuthentication<br/>JwtBearer: signature, issuer, audience, lifetime"]
+  D --> E{"Entra mode?"}
+  E -- yes --> F["MembershipClaimsTransformation<br/>oid → Identity /internal/membership<br/>(+ tenant_id, role, permission claims)"]
+  E -- no --> G
+  F --> G["UseAuthorization<br/>policies: PlatformAdmin / TenantMember / TenantAdmin"]
+  G --> H["TenantContextMiddleware<br/>claims → scoped TenantContext"]
+  H --> I["Endpoint filters<br/>WithValidation&lt;T&gt; (FluentValidation)<br/>RequirePermission(...)<br/>RequireActiveTenant (Product)"]
+  I --> J["Endpoint handler (minimal API)"]
+  J --> K["ServiceDbContext<br/>global tenant query filters"]
+  K --> L["SaveChanges: audit columns, TenantId stamping,<br/>cross-tenant guard, AuditLog + Outbox rows<br/>in ONE transaction"]
+  L --> M[("Azure SQL / SQLite")]

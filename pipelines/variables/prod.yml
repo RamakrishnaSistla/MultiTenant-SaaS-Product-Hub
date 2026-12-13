@@ -1,0 +1,5 @@
+﻿variables:
+  environmentName: prod
+  resourceGroup: rg-producthub-prod
+  location: westeurope
+  smokeMode: Smoke

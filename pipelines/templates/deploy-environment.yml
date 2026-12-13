@@ -1,0 +1,121 @@
+﻿# One environment deployment: infrastructure -> migrations -> containers + API Management -> settings -> frontend -> smoke tests.
+# Variable group values expected: SQL_ADMIN_GROUP_ID, SQL_ADMIN_GROUP_NAME, JWT_SIGNING_KEY (secret), INTERNAL_KEY (secret),
+# PUBLISHER_EMAIL, ALERT_EMAIL, ACR_NAME and, for Entra mode, ENTRA_TENANT_ID, ENTRA_API_AUDIENCE, ENTRA_SPA_CLIENT_ID, ENTRA_API_SCOPE.
+parameters:
+  - name: environment
+    type: string
+
+jobs:
+  - deployment: Deploy
+    displayName: Deploy $(environmentName)
+    environment: ${{ parameters.environment }}
+    pool: { vmImage: ubuntu-latest }
+    variables:
+      IMAGE_TAG: $(resources.pipeline.ci.runID)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - download: ci
+              artifact: infra
+            - download: ci
+              artifact: migrations
+            - download: ci
+              artifact: web
+            - download: ci
+              artifact: scripts
+
+            - task: AzureCLI@2
+              displayName: 1. Provision infrastructure (Bicep, without apps)
+              name: infra
+              env:
+                JWT_SIGNING_KEY: $(JWT_SIGNING_KEY)
+                INTERNAL_KEY: $(INTERNAL_KEY)
+                DEPLOY_APPS: 'false'
+              inputs:
+                azureSubscription: $(azureServiceConnection)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  az group create -n $(resourceGroup) -l $(location) --tags workload=producthub environment=$(environmentName) -o none
+                  out=$(az deployment group create -g $(resourceGroup) -n infra-$(Build.BuildId) \
+                    -f $(Pipeline.Workspace)/ci/infra/main.bicep -p $(Pipeline.Workspace)/ci/infra/parameters/$(environmentName).bicepparam \
+                    --query properties.outputs -o json)
+                  echo "##vso[task.setvariable variable=SQL_FQDN;isOutput=true]$(echo $out | jq -r .sqlServerFqdn.value)"
+                  echo "##vso[task.setvariable variable=SQL_DB;isOutput=true]$(echo $out | jq -r .sqlDatabaseName.value)"
+                  echo "##vso[task.setvariable variable=APPCONFIG;isOutput=true]$(echo $out | jq -r .appConfigName.value)"
+                  echo "##vso[task.setvariable variable=SWA;isOutput=true]$(echo $out | jq -r .staticWebAppName.value)"
+                  echo "##vso[task.setvariable variable=WEB_URL;isOutput=true]$(echo $out | jq -r .webUrl.value)"
+                  echo "##vso[task.setvariable variable=UAMI_PRINCIPAL;isOutput=true]$(echo $out | jq -r .identityPrincipalId.value)"
+                  # Best effort: the app identity must be a member of the SQL admin group (needs Graph permission; otherwise do it once manually).
+                  az ad group member add --group "$SQL_ADMIN_GROUP_ID" --member-id "$(echo $out | jq -r .identityPrincipalId.value)" 2>/dev/null \
+                    || echo "##vso[task.logissue type=warning]Could not add the managed identity to the SQL admin group (may already be a member)."
+              
+            - task: AzureCLI@2
+              displayName: 2. Apply database migrations
+              inputs:
+                azureSubscription: $(azureServiceConnection)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  cs="Server=tcp:$(infra.SQL_FQDN),1433;Database=$(infra.SQL_DB);Authentication=Active Directory Default;Encrypt=True;Connect Timeout=120"
+                  cd $(Pipeline.Workspace)/ci/migrations
+                  for s in identity tenant product workflow; do
+                    chmod +x efbundle-$s
+                    echo "Migrating $s"
+                    ./efbundle-$s --connection "$cs"
+                  done
+
+            - task: AzureCLI@2
+              displayName: 3. Deploy containers and configure API Management
+              name: apps
+              env:
+                JWT_SIGNING_KEY: $(JWT_SIGNING_KEY)
+                INTERNAL_KEY: $(INTERNAL_KEY)
+                DEPLOY_APPS: 'true'
+              inputs:
+                azureSubscription: $(azureServiceConnection)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  out=$(az deployment group create -g $(resourceGroup) -n apps-$(Build.BuildId) \
+                    -f $(Pipeline.Workspace)/ci/infra/main.bicep -p $(Pipeline.Workspace)/ci/infra/parameters/$(environmentName).bicepparam \
+                    --query properties.outputs -o json)
+                  echo "##vso[task.setvariable variable=API_URL;isOutput=true]$(echo $out | jq -r .apiGatewayUrl.value)"
+
+            - task: AzureCLI@2
+              displayName: 4. Configure application settings (App Configuration)
+              inputs:
+                azureSubscription: $(azureServiceConnection)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  # Non-secret settings shared by all services; label = service name for service-specific values.
+                  az appconfig kv set -n $(infra.APPCONFIG) --auth-mode login --yes --key "Web:BaseUrl" --value "$(infra.WEB_URL)" -o none
+                  az appconfig kv set -n $(infra.APPCONFIG) --auth-mode login --yes --key "Release:Version" --value "$(IMAGE_TAG)" -o none
+                  az appconfig kv set -n $(infra.APPCONFIG) --auth-mode login --yes --key "Messaging:MaxAttempts" --value "8" -o none
+
+            - task: AzureCLI@2
+              displayName: 5. Deploy Angular frontend (Static Web Apps)
+              inputs:
+                azureSubscription: $(azureServiceConnection)
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  set -euo pipefail
+                  web=$(Pipeline.Workspace)/ci/web
+                  echo "{ \"apiBaseUrl\": \"$(apps.API_URL)\", \"appName\": \"ProductHub\" }" > $web/config.json
+                  echo '{ "navigationFallback": { "rewrite": "/index.html", "exclude": ["/*.{js,css,png,ico,json,svg,woff2}"] } }' > $web/staticwebapp.config.json
+                  token=$(az staticwebapp secrets list -n $(infra.SWA) -g $(resourceGroup) --query properties.apiKey -o tsv)
+                  npx --yes @azure/static-web-apps-cli@2 deploy $web --deployment-token "$token" --env production
+
+            - task: PowerShell@2
+              displayName: 6. Smoke tests and health validation
+              inputs:
+                pwsh: true
+                filePath: $(Pipeline.Workspace)/ci/scripts/e2e-onboarding.ps1
+                arguments: -BaseUrl "$(apps.API_URL)" -Mode $(smokeMode)

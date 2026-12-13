@@ -1,0 +1,58 @@
+﻿# CI: build, test, analyze, package. Images are pushed to the shared ACR on main.
+trigger:
+  branches: { include: [ main ] }
+  paths: { exclude: [ docs/*, '*.md' ] }
+pr:
+  branches: { include: [ main ] }
+
+variables:
+  - template: variables/common.yml
+  - name: imageTag
+    value: $(Build.BuildId)
+
+stages:
+  - stage: Build
+    displayName: Build and test
+    jobs:
+      - template: templates/dotnet-build-test.yml
+        parameters: { solution: $(backendSolution), testProject: $(testProject) }
+      - template: templates/angular-build-test.yml
+        parameters: { workingDirectory: src/frontend }
+      - job: Infra
+        displayName: Validate Bicep
+        pool: { vmImage: ubuntu-latest }
+        steps:
+          - script: |
+              az bicep install
+              az bicep build --file infra/main.bicep --stdout > /dev/null
+              az bicep build --file infra/shared.bicep --stdout > /dev/null
+              az bicep build-params --file infra/parameters/dev.bicepparam --stdout > /dev/null
+              az bicep build-params --file infra/parameters/prod.bicepparam --stdout > /dev/null
+            displayName: Lint and build Bicep
+          - publish: infra
+            artifact: infra
+          - publish: scripts
+            artifact: scripts
+
+  - stage: Containers
+    displayName: Build and push images
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: Images
+        pool: { vmImage: ubuntu-latest }
+        strategy:
+          matrix:
+            identity: { service: Identity, image: producthub-identity }
+            tenant: { service: Tenant, image: producthub-tenant }
+            product: { service: Product, image: producthub-product }
+            workflow: { service: Workflow, image: producthub-workflow }
+        steps:
+          - template: templates/docker-build-push.yml
+            parameters:
+              acrServiceConnection: $(acrServiceConnection)
+              repository: $(image)
+              dockerfile: src/backend/Dockerfile
+              buildContext: src/backend
+              buildArgs: --build-arg SERVICE=$(service)
+              tag: $(imageTag)

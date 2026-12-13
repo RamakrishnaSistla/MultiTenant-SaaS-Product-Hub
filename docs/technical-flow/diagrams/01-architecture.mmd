@@ -1,0 +1,19 @@
+﻿flowchart LR
+  subgraph Browser
+    SPA["Angular 21 SPA<br/>(PrimeNG, Signals, RxJS)"]
+  end
+  SPA -->|"HTTPS /api/* + Bearer JWT"| GW["Gateway<br/>dev: Angular proxy<br/>Azure: API Management"]
+  SPA -.->|"OIDC (Entra mode)"| ENTRA["Microsoft Entra ID"]
+  GW -->|/api/identity| ID["Identity service :5101"]
+  GW -->|/api/tenant| TN["Tenant service :5102"]
+  GW -->|/api/products| PR["Product service :5103"]
+  GW -->|/api/workflow| WF["Workflow service :5104"]
+  ID --> DBI[("schema identity")]
+  TN --> DBT[("schema tenant")]
+  PR --> DBP[("schema product")]
+  WF --> DBW[("schema workflow")]
+  PR --> BLOB[("Blob / local files<br/>{tenantId}/...")]
+  ID <-->|"events (outbox → bus → inbox)"| BUS{{"Service Bus topic 'events'<br/>(dev: HTTP /internal/events)"}}
+  TN <--> BUS
+  PR <--> BUS
+  WF <--> BUS

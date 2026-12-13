@@ -1,0 +1,40 @@
+﻿parameters:
+  - name: solution
+    type: string
+  - name: testProject
+    type: string
+
+jobs:
+  - job: Backend
+    displayName: .NET build, analyze, test
+    pool: { vmImage: ubuntu-latest }
+    steps:
+      - task: UseDotNet@2
+        inputs: { packageType: sdk, version: $(dotnetVersion) }
+      - script: dotnet restore ${{ parameters.solution }}
+        displayName: Restore
+      - script: dotnet build ${{ parameters.solution }} -c Release --no-restore -warnaserror
+        displayName: Build with code analysis (warnings fail the build)
+      - script: dotnet list ${{ parameters.solution }} package --vulnerable --include-transitive 2>&1 | tee vuln.txt; ! grep -q "has the following vulnerable packages" vuln.txt
+        displayName: Check vulnerable packages
+      - script: dotnet test ${{ parameters.testProject }} -c Release --no-build --filter "FullyQualifiedName!~EndToEnd" --logger trx --results-directory $(Agent.TempDirectory)/tests --collect "XPlat Code Coverage"
+        displayName: Unit, API, authorization and tenant isolation tests
+      - script: dotnet test ${{ parameters.testProject }} -c Release --no-build --filter "FullyQualifiedName~EndToEnd" --logger trx --results-directory $(Agent.TempDirectory)/tests
+        displayName: Integration tests (end-to-end onboarding of two tenants)
+      - task: PublishTestResults@2
+        condition: always()
+        inputs: { testResultsFormat: VSTest, testResultsFiles: '$(Agent.TempDirectory)/tests/**/*.trx', testRunTitle: Backend }
+      - task: PublishCodeCoverageResults@2
+        condition: always()
+        inputs: { summaryFileLocation: '$(Agent.TempDirectory)/tests/**/coverage.cobertura.xml' }
+      - script: |
+          dotnet tool restore
+          for s in Identity Tenant Product Workflow; do
+            ctx="${s}DbContext"
+            dotnet ef migrations bundle --project src/backend/Services/$s/ProductHub.$s.Api --context $ctx \
+              --self-contained -r linux-x64 --configuration Release --force -o $(Build.ArtifactStagingDirectory)/migrations/efbundle-${s,,}
+            dotnet ef migrations script --idempotent --project src/backend/Services/$s/ProductHub.$s.Api --context $ctx -o $(Build.ArtifactStagingDirectory)/migrations/${s,,}.sql
+          done
+        displayName: Build EF Core migration bundles and idempotent scripts
+      - publish: $(Build.ArtifactStagingDirectory)/migrations
+        artifact: migrations

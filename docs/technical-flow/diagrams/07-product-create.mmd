@@ -1,0 +1,17 @@
+﻿sequenceDiagram
+  autonumber
+  participant SPA as Angular (ProductFormComponent)
+  participant P as Product svc
+  participant PDB as product schema
+  SPA->>P: GET /api/products/categories
+  P->>P: TenantMember policy · RequireActiveTenant filter · products.read
+  P->>P: TenantCache "tenantId:categories" (5 min) — seeds 4 defaults on first use
+  P-->>SPA: categories of THIS tenant
+  SPA->>P: POST /api/products { sku, name, categoryId, price, stock, status }
+  P->>P: ProductValidator · products.write
+  P->>PDB: count(products) < TenantProjection.MaxProducts ?
+  P->>PDB: category exists (filtered → same tenant)? SKU unique in tenant?
+  P->>PDB: INSERT Product (TenantId stamped from token, Owner = caller) + AuditLog
+  P-->>SPA: 201 product
+  SPA->>SPA: navigate /products/{id} → GET /api/products/{id}
+

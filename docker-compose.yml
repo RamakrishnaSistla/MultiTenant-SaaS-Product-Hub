@@ -1,0 +1,63 @@
+﻿# Local environment: SQL Server + Service Bus emulator + 4 services + SPA.
+#   docker compose up --build        -> http://localhost:8080
+name: producthub
+x-service: &service
+  build: { context: ./src/backend, dockerfile: Dockerfile }
+  restart: unless-stopped
+  depends_on:
+    sqlserver: { condition: service_healthy }
+    servicebus: { condition: service_started }
+  environment: &env
+    ASPNETCORE_ENVIRONMENT: Development
+    ConnectionStrings__Default: "Server=sqlserver,1433;Database=ProductHub;User Id=sa;Password=${SA_PASSWORD:-Your_password123};TrustServerCertificate=True"
+    Database__Provider: SqlServer
+    Messaging__Provider: ServiceBus
+    Messaging__ServiceBusConnectionString: "Endpoint=sb://servicebus;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+    Messaging__InternalKey: "${INTERNAL_KEY:-dev-internal-key}"
+    Auth__Dev__SigningKey: "${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-0123456789abcdef}"
+    Cors__Origins__0: http://localhost:8080
+    Web__BaseUrl: http://localhost:8080
+    Dev__ExposeVerificationToken: "true"
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Your_password123}" }
+    ports: ["1433:1433"]
+    volumes: [sqldata:/var/opt/mssql]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      retries: 20
+      start_period: 20s
+
+  servicebus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    environment: { ACCEPT_EULA: "Y", SQL_SERVER: sqlserver, MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Your_password123}" }
+    volumes: ["./infra/servicebus-emulator.json:/ServiceBus_Emulator/ConfigFiles/Config.json"]
+    depends_on:
+      sqlserver: { condition: service_healthy }
+
+  identity:
+    <<: *service
+    build: { context: ./src/backend, args: { SERVICE: Identity } }
+  tenant:
+    <<: *service
+    build: { context: ./src/backend, args: { SERVICE: Tenant } }
+  product:
+    <<: *service
+    build: { context: ./src/backend, args: { SERVICE: Product } }
+    environment:
+      <<: *env
+      Storage__LocalPath: /tmp/files
+  workflow:
+    <<: *service
+    build: { context: ./src/backend, args: { SERVICE: Workflow } }
+
+  web:
+    build: ./src/frontend
+    ports: ["8080:80"]
+    depends_on: [identity, tenant, product, workflow]
+
+volumes:
+  sqldata:

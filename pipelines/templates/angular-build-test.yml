@@ -1,0 +1,26 @@
+﻿parameters:
+  - name: workingDirectory
+    type: string
+
+jobs:
+  - job: Frontend
+    displayName: Angular build and test
+    pool: { vmImage: ubuntu-latest }
+    steps:
+      - task: NodeTool@0
+        inputs: { versionSpec: $(nodeVersion) }
+      - script: npm ci --legacy-peer-deps
+        workingDirectory: ${{ parameters.workingDirectory }}
+        displayName: Restore
+      - script: npx ng test --watch=false
+        workingDirectory: ${{ parameters.workingDirectory }}
+        displayName: Unit tests
+      - script: npm audit --omit=dev --audit-level=high
+        workingDirectory: ${{ parameters.workingDirectory }}
+        displayName: Dependency audit
+        continueOnError: true
+      - script: npx ng build --configuration production
+        workingDirectory: ${{ parameters.workingDirectory }}
+        displayName: Production build
+      - publish: ${{ parameters.workingDirectory }}/dist/product-hub-web/browser
+        artifact: web

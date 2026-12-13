@@ -1,0 +1,32 @@
+﻿# CD: runs after a successful CI build on main. Dev deploys automatically; prod waits for the approval
+# configured on the Azure DevOps Environment "producthub-prod".
+trigger: none
+resources:
+  pipelines:
+    - pipeline: ci
+      source: producthub-ci
+      trigger: { branches: { include: [ main ] } }
+
+variables:
+  - template: variables/common.yml
+
+stages:
+  - stage: Dev
+    displayName: Deploy to Development
+    variables:
+      - template: variables/dev.yml
+      - group: producthub-dev
+    jobs:
+      - template: templates/deploy-environment.yml
+        parameters: { environment: producthub-dev }
+
+  - stage: Prod
+    displayName: Deploy to Production
+    dependsOn: Dev
+    condition: succeeded()
+    variables:
+      - template: variables/prod.yml
+      - group: producthub-prod
+    jobs:
+      - template: templates/deploy-environment.yml
+        parameters: { environment: producthub-prod }

@@ -1,0 +1,9 @@
+﻿# Names shared by CI and CD. Secrets live in the variable groups "producthub-dev" / "producthub-prod" (linked to Key Vault or marked secret).
+variables:
+  backendSolution: src/backend/ProductHub.slnx
+  testProject: src/backend/tests/ProductHub.Tests/ProductHub.Tests.csproj
+  dotnetVersion: 10.0.x
+  nodeVersion: 22.x
+  acrServiceConnection: sc-producthub-acr        # Docker registry service connection to the shared ACR
+  azureServiceConnection: sc-producthub-azure    # Azure Resource Manager service connection (workload identity federation)
+  sharedResourceGroup: rg-producthub-shared

@@ -1,0 +1,25 @@
+﻿sequenceDiagram
+  autonumber
+  actor PA as Platform admin
+  participant SPA as Angular (ApprovalsComponent)
+  participant W as Workflow svc
+  participant T as Tenant svc
+  participant I as Identity svc
+  participant P as Product svc
+  PA->>SPA: Review → "Approve and provision"
+  SPA->>W: POST /api/workflow/instances/{id}/approve { comment }
+  W->>W: WorkflowEngine.ActAsync: role = stage.AssignedRole? transition "approve" exists?
+  W->>W: WorkflowApproval row, Status=Approved, Outbox TenantRegistrationApproved
+  W-->>SPA: 200 instance + history
+  SPA->>T: poll GET /admin/registrations every 1.5 s until Completed
+  W--)T: TenantRegistrationApproved
+  T->>T: Tenant(Provisioning) + TenantConfiguration + TenantSubscription, registration=Approved
+  T--)I: TenantProvisioningCompleted (admin email, password hash, plan limits)
+  I->>I: TenantProjection(Provisioning), User, TenantUser(TenantAdmin)
+  I--)T: TenantAdminAssociated
+  T->>T: Tenant=Active, registration=Completed, activation email
+  T--)I: TenantActivated
+  T--)P: TenantActivated
+  I->>I: TenantProjection = Active (sign-in now allowed)
+  P->>P: TenantProjection = Active (+ MaxProducts, features)
+

@@ -1,0 +1,18 @@
+﻿sequenceDiagram
+  autonumber
+  actor PA as Platform admin
+  participant T as Tenant svc
+  participant I as Identity svc
+  participant P as Product svc
+  actor U as Contoso user
+  PA->>T: POST /api/tenant/admin/tenants/{id}/suspend { reason }
+  T->>T: Status=Suspended + AuditLog + Outbox TenantStatusChanged
+  T--)I: TenantStatusChanged(Suspended)
+  T--)P: TenantStatusChanged(Suspended)
+  I->>I: TenantProjection.Status = Suspended
+  P->>P: TenantProjection.Status = Suspended
+  U->>P: any /api/products call (still-valid token)
+  P-->>U: 403 "Tenant unavailable" (RequireActiveTenant)
+  U->>I: POST /auth/login
+  I-->>U: 403 "Tenant is Suspended."
+

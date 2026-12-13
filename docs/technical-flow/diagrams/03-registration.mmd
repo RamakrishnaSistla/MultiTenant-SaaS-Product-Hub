@@ -1,0 +1,21 @@
+﻿sequenceDiagram
+  autonumber
+  actor U as Organization admin
+  participant SPA as Angular (RegisterComponent)
+  participant T as Tenant service
+  participant TDB as tenant schema
+  participant M as Email (LogEmailSender)
+  U->>SPA: complete 4 wizard steps, accept terms
+  SPA->>T: POST /api/tenant/registrations
+  T->>T: FluentValidation (RegisterTenantValidator)
+  T->>TDB: plan exists? admin email unused?
+  T->>T: hash password (PBKDF2), new token (32 random bytes), SHA-256(token)
+  T->>TDB: INSERT TenantRegistration (PendingEmailVerification) + AuditLog
+  T->>M: verification link
+  T-->>SPA: 201 { registrationId, status, devVerificationToken? }
+  U->>SPA: open link / "Verify now"
+  SPA->>T: POST /api/tenant/registrations/verify { registrationId, token }
+  T->>TDB: compare SHA-256(token), check expiry (24 h)
+  T->>TDB: UPDATE status=UnderReview + AuditLog + OutboxMessage(TenantRegistrationSubmitted) [one transaction]
+  T-->>SPA: 200 { status: UnderReview }
+

@@ -1,0 +1,40 @@
+﻿parameters:
+  - name: acrServiceConnection
+    type: string
+  - name: repository
+    type: string
+  - name: dockerfile
+    type: string
+  - name: buildContext
+    type: string
+  - name: buildArgs
+    type: string
+    default: ''
+  - name: tag
+    type: string
+
+steps:
+  - task: Docker@2
+    displayName: Login to ACR
+    inputs: { command: login, containerRegistry: ${{ parameters.acrServiceConnection }} }
+  - task: Docker@2
+    displayName: Build ${{ parameters.repository }}
+    inputs:
+      command: build
+      containerRegistry: ${{ parameters.acrServiceConnection }}
+      repository: ${{ parameters.repository }}
+      Dockerfile: ${{ parameters.dockerfile }}
+      buildContext: ${{ parameters.buildContext }}
+      arguments: ${{ parameters.buildArgs }}
+      tags: |
+        ${{ parameters.tag }}
+        latest
+  - task: Docker@2
+    displayName: Push ${{ parameters.repository }}
+    inputs:
+      command: push
+      containerRegistry: ${{ parameters.acrServiceConnection }}
+      repository: ${{ parameters.repository }}
+      tags: |
+        ${{ parameters.tag }}
+        latest

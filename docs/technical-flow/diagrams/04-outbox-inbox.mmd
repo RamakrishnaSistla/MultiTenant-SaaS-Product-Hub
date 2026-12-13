@@ -1,0 +1,23 @@
+﻿sequenceDiagram
+  autonumber
+  participant H as Endpoint / handler (publisher)
+  participant DB as Publisher DB
+  participant OD as OutboxDispatcher (BackgroundService)
+  participant BUS as Transport<br/>(Service Bus topic or HTTP)
+  participant C as Consumer service
+  participant CDB as Consumer DB
+  H->>DB: business rows + OutboxMessage (Pending) — same transaction
+  loop every 1.5 s, batch of 20
+    OD->>DB: SELECT Pending WHERE NextAttemptAt <= now
+    OD->>BUS: send EventEnvelope (MessageId = EventId)
+    alt success
+      OD->>DB: Status = Sent, SentAt
+    else failure
+      OD->>DB: Attempts++, NextAttemptAt = now + min(300, 2^Attempts) s, after 8 attempts Status = Failed
+    end
+  end
+  BUS->>C: deliver envelope (subscription = service name)
+  C->>CDB: ProcessedMessage(EventId, Handler) exists? → skip duplicate
+  C->>CDB: BEGIN TRAN · handler changes · INSERT ProcessedMessage · COMMIT
+  C-->>BUS: complete (or exception → redelivery, after 5 deliveries → dead-letter queue)
+

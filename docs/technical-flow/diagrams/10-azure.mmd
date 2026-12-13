@@ -1,0 +1,19 @@
+﻿flowchart LR
+  B["Browser"] -->|static files| SWA["Static Web Apps<br/>index.html + config.json(apiBaseUrl)"]
+  B -->|"/api/* Bearer"| APIM["API Management (Consumption)<br/>CORS · route by path · block /internal"]
+  APIM --> CA1["ca-identity"] & CA2["ca-tenant"] & CA3["ca-product"] & CA4["ca-workflow"]
+  subgraph CAE["Container Apps environment (Consumption, scale to zero)"]
+    CA1
+    CA2
+    CA3
+    CA4
+  end
+  UAMI(["User-assigned managed identity<br/>AZURE_CLIENT_ID"]) -.-> CAE
+  CAE -->|"Entra token (MI)"| SQL[("Azure SQL serverless<br/>4 schemas")]
+  CAE -->|"RBAC Data Owner"| SB{{"Service Bus Standard<br/>topic events · 4 subscriptions · DLQ"}}
+  CA3 -->|"Blob Data Contributor"| ST[("Storage tenant-files")]
+  KV["Key Vault<br/>jwt-signing-key, internal-key"] -->|"secret references"| CAE
+  AC["App Configuration"] -->|"startup config"| CAE
+  CAE -->|"OpenTelemetry"| AI["Application Insights<br/>+ Log Analytics"]
+  ACR["Container Registry (shared)"] -->|"AcrPull"| CAE
+  SB -->|"KEDA azure-servicebus scaler"| CAE

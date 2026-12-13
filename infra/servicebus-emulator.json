@@ -1,0 +1,23 @@
+﻿{
+  "UserConfig": {
+    "Namespaces": [
+      {
+        "Name": "sbemulatorns",
+        "Queues": [],
+        "Topics": [
+          {
+            "Name": "events",
+            "Properties": { "DefaultMessageTimeToLive": "PT1H", "DuplicateDetectionHistoryTimeWindow": "PT10M", "RequiresDuplicateDetection": true },
+            "Subscriptions": [
+              { "Name": "identity", "Properties": { "MaxDeliveryCount": 5, "DeadLetteringOnMessageExpiration": true, "LockDuration": "PT1M" } },
+              { "Name": "tenant",   "Properties": { "MaxDeliveryCount": 5, "DeadLetteringOnMessageExpiration": true, "LockDuration": "PT1M" } },
+              { "Name": "product",  "Properties": { "MaxDeliveryCount": 5, "DeadLetteringOnMessageExpiration": true, "LockDuration": "PT1M" } },
+              { "Name": "workflow", "Properties": { "MaxDeliveryCount": 5, "DeadLetteringOnMessageExpiration": true, "LockDuration": "PT1M" } }
+            ]
+          }
+        ]
+      }
+    ],
+    "Logging": { "Type": "File" }
+  }
+}

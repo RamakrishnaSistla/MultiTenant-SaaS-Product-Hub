@@ -1,0 +1,5 @@
+﻿variables:
+  environmentName: dev
+  resourceGroup: rg-producthub-dev
+  location: westeurope
+  smokeMode: Full            # dev exposes verification tokens, so the full onboarding scenario can run

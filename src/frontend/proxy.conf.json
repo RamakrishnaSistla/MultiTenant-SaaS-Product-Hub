@@ -1,0 +1,6 @@
+{
+  "/api/identity": { "target": "http://localhost:5101", "secure": false },
+  "/api/tenant": { "target": "http://localhost:5102", "secure": false },
+  "/api/products": { "target": "http://localhost:5103", "secure": false },
+  "/api/workflow": { "target": "http://localhost:5104", "secure": false }
+}

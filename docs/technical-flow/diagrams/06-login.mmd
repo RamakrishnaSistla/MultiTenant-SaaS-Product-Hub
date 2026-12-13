@@ -1,0 +1,18 @@
+﻿sequenceDiagram
+  autonumber
+  actor U as User
+  participant SPA as Angular (LoginComponent / AuthService)
+  participant I as Identity svc
+  participant IDB as identity schema
+  SPA->>I: GET /api/identity/auth/config
+  I-->>SPA: { mode: "Dev" | "Entra", entra: {...} }
+  U->>SPA: email + password
+  SPA->>I: POST /api/identity/auth/login
+  I->>IDB: User by lower-cased email, verify PBKDF2 hash
+  I->>IDB: DbMembershipResolver: TenantUser + Role + Permissions (IgnoreQueryFilters)
+  I->>IDB: TenantProjection.Status == Active?
+  I->>I: DevTokenIssuer: HS256 JWT (sub, email, name, role, tenant_id, tenant_code, permission*) 120 min
+  I-->>SPA: { accessToken, expiresAt, user }
+  SPA->>SPA: sessionStorage['ph.session'], navigate to home route by role
+  Note over SPA: every later /api call: authInterceptor adds Authorization: Bearer
+

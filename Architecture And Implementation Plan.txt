@@ -1,0 +1,484 @@
+# Project: MultiTenant SaaS Product Hub – End-to-End Learning Prototype
+
+## 1. Project Objective
+
+Act as a Principal Solution Architect, Angular Developer, ASP.NET Core Microservices Developer, Azure Cloud Architect, UI/UX Designer, and Azure DevOps Engineer.
+
+Design and develop an end-to-end, cloud-hosted, multi-tenant SaaS Product Management application named "MultiTenant SaaS Product Hub".
+
+IMPORTANT: This is a hands-on learning prototype intended to provide practical experience in designing, developing, deploying, configuring, and operating a multi-tenant SaaS application using Microsoft technologies and Azure cloud services.
+
+The objective is NOT to develop a complete commercial enterprise product. Instead, build a realistic, functional, moderately sized application that demonstrates the essential architectural and implementation concepts of a multi-tenant SaaS platform.
+
+The prototype must demonstrate:
+
+1. Multi-tenant SaaS architecture.
+2. Microservices-based backend development.
+3. Modern Angular frontend development.
+4. Tenant registration and onboarding.
+5. Workflow-driven tenant approval.
+6. Tenant provisioning and data isolation.
+7. Subscription and plan management.
+8. Azure cloud infrastructure and deployment.
+9. Azure API Management integration.
+10. Azure DevOps CI/CD automation.
+11. Application monitoring and operational management.
+
+Keep the implementation simple enough for an individual developer to understand and maintain, but follow sound software engineering and cloud architecture practices.
+
+## 2. Technology Stack
+
+### Frontend
+- Angular 21.
+- TypeScript.
+- PrimeNG 21.
+- Tailwind CSS.
+- Angular Signals and RxJS.
+- Angular Reactive Forms.
+- Angular Router.
+- Lazy loading.
+- Reusable UI components.
+- Responsive design.
+
+### Backend
+- ASP.NET Core Web API.
+- Modern supported .NET LTS version.
+- Entity Framework Core.
+- Clean Architecture.
+- Domain-Driven Design principles.
+- RESTful APIs.
+- Swagger/OpenAPI.
+- FluentValidation.
+- Dependency Injection.
+- Background services where appropriate.
+
+### Azure
+- Azure API Management.
+- Azure Container Apps.
+- Azure Container Registry.
+- Azure SQL Database.
+- Azure Service Bus.
+- Azure Blob Storage.
+- Microsoft Entra ID.
+- Azure Key Vault.
+- Azure App Configuration.
+- Azure Monitor.
+- Application Insights.
+- Log Analytics.
+
+### DevOps
+- Azure DevOps Repos.
+- Azure DevOps YAML pipelines.
+- Azure DevOps Environments.
+- Azure DevOps service connections.
+- Docker.
+- Infrastructure as Code using Bicep.
+
+## 3. Application Modules
+
+Build the following functional modules.
+
+### A. SaaS Platform Administration
+- Platform administrator login.
+- Platform dashboard.
+- Tenant registration list.
+- Tenant approval and rejection.
+- Tenant activation and suspension.
+- Subscription plan management.
+- Tenant usage overview.
+- Platform-level audit history.
+
+### B. Tenant Registration and Onboarding
+Build a multi-step registration wizard.
+
+Capture:
+- Organization name.
+- Organization type.
+- Business email.
+- Contact information.
+- Administrator details.
+- Country and address.
+- Preferred subscription plan.
+- Terms and conditions acceptance.
+
+Implement:
+- Registration submission.
+- Email verification.
+- Approval workflow.
+- Registration status tracking.
+- Rejection with reason.
+- Tenant provisioning.
+- Administrator account association.
+- Tenant activation notification.
+
+### C. Tenant Management
+- Unique tenant ID and tenant code.
+- Tenant configuration.
+- Tenant administrator.
+- Tenant-specific settings.
+- Tenant users.
+- Tenant roles and permissions.
+- Subscription information.
+- Tenant status.
+- Tenant audit history.
+
+### D. Product Management
+Keep business functionality simple.
+
+Implement:
+- Product creation.
+- Product listing.
+- Product details.
+- Product editing.
+- Product deletion.
+- Product categorization.
+- Product status.
+- Product search and filtering.
+- Product ownership.
+
+Every product must belong to a tenant.
+
+### E. Workflow Management
+Implement a basic reusable workflow engine.
+
+Support:
+- Workflow definition.
+- Workflow stages.
+- Workflow transitions.
+- Approval and rejection.
+- Role-based assignments.
+- Workflow status.
+- Workflow history.
+
+Use tenant registration and approval as the first workflow implementation.
+
+Avoid implementing a sophisticated visual workflow designer in the initial version.
+
+### F. Subscription Management
+Introduce three demonstration plans:
+- Free.
+- Basic.
+- Premium.
+
+Implement plan selection, subscription activation, subscription status, and basic feature entitlements.
+
+Do not implement real payment processing. Use simulated subscription activation for the prototype.
+
+## 4. Microservices Architecture
+
+Start with four independently deployable ASP.NET Core services.
+
+1. Identity Service:
+   - Authentication integration.
+   - User management.
+   - Role and permission management.
+   - Token validation and authorization integration.
+
+2. Tenant Service:
+   - Tenant registration.
+   - Tenant administration.
+   - Tenant provisioning.
+   - Tenant configuration.
+   - Subscription association.
+
+3. Product Service:
+   - Product CRUD operations.
+   - Product search and filtering.
+   - Tenant-aware data access.
+
+4. Workflow Service:
+   - Workflow definitions.
+   - Workflow instances.
+   - Approval and rejection.
+   - Workflow history.
+
+Use Azure API Management as the external API gateway.
+
+Use Azure Service Bus for asynchronous communication between services where appropriate.
+
+For example:
+- TenantRegistrationSubmitted.
+- TenantRegistrationApproved.
+- TenantRegistrationRejected.
+- TenantProvisioningCompleted.
+- TenantActivated.
+
+Implement reliable messaging, idempotency, retries, and basic dead-letter handling.
+
+Avoid unnecessary complexity and excessive microservice fragmentation.
+
+## 5. Multi-Tenant Implementation
+
+Implement a shared database/shared tables tenancy model initially.
+
+Use TenantId as the tenant isolation key.
+
+Implement:
+- Tenant context resolution.
+- Tenant-aware API authorization.
+- EF Core global query filters.
+- Tenant-aware data creation and updates.
+- Tenant-aware background processing.
+- Tenant-aware caching and file storage.
+- Tenant-level audit information.
+
+Never trust a tenant ID received directly from frontend requests.
+
+Resolve and validate tenant identity from authenticated claims and server-side tenant membership.
+
+Implement platform administrator access separately from tenant administrator and tenant user access.
+
+Include automated tests proving that one tenant cannot access another tenant's data.
+
+Document how the architecture could evolve to database-per-tenant isolation.
+
+## 6. Authentication and Authorization
+
+Integrate Microsoft Entra ID using OpenID Connect and OAuth 2.0.
+
+Demonstrate:
+- User authentication.
+- Token validation.
+- Role-based authorization.
+- Tenant membership.
+- Tenant-specific authorization.
+- Platform administrator authorization.
+- Secure API access.
+
+Explain the difference between authentication, authorization, tenant identification, and tenant isolation.
+
+Use managed identities for Azure service access where possible.
+
+## 7. Angular UI/UX
+
+Create an attractive, modern SaaS user interface.
+
+Use Angular 21 and PrimeNG 21.
+
+The interface should have:
+- Modern SaaS dashboard.
+- Professional color palette.
+- Responsive layout.
+- Collapsible sidebar.
+- Top navigation.
+- Breadcrumbs.
+- Notifications.
+- User profile menu.
+- Tenant context indicator.
+- Light and dark themes.
+- Consistent design system.
+
+Create the following screens:
+
+1. Login.
+2. SaaS landing page.
+3. Tenant registration wizard.
+4. Email verification.
+5. Registration status page.
+6. Platform administrator dashboard.
+7. Tenant approval dashboard.
+8. Tenant administration dashboard.
+9. Tenant user management.
+10. Subscription management.
+11. Product listing.
+12. Product creation and editing.
+13. Product details.
+14. Basic workflow approval inbox.
+15. Tenant settings.
+
+Use attractive KPI cards, charts, data grids, dialogs, forms, status indicators, and confirmation dialogs.
+
+Do not produce a generic or outdated-looking admin interface.
+
+Prioritize functional screens and reusable components over decorative features.
+
+## 8. Database Design
+
+Use Azure SQL Database.
+
+Design the database with appropriate entities:
+
+- Tenant.
+- TenantRegistration.
+- TenantConfiguration.
+- User.
+- TenantUser.
+- Role.
+- Permission.
+- SubscriptionPlan.
+- TenantSubscription.
+- Product.
+- ProductCategory.
+- WorkflowDefinition.
+- WorkflowInstance.
+- WorkflowApproval.
+- AuditLog.
+
+Include:
+- Entity relationships.
+- Primary keys.
+- Foreign keys.
+- TenantId.
+- Audit columns.
+- Appropriate indexes.
+- EF Core migrations.
+
+Keep the initial implementation manageable. Document database ownership boundaries and avoid direct database access between microservices.
+
+## 9. Azure Deployment
+
+Deploy the application to Azure.
+
+Use:
+- Azure Container Apps for backend microservices.
+- Azure Container Registry for container images.
+- Azure API Management for API exposure.
+- Azure SQL Database for persistence.
+- Azure Service Bus for messaging.
+- Azure Blob Storage for files.
+- Azure Key Vault for secrets.
+- Azure App Configuration for configuration.
+- Microsoft Entra ID for authentication.
+- Application Insights and Azure Monitor for observability.
+
+Use a cost-conscious Azure architecture suitable for a prototype.
+
+Provide infrastructure provisioning using Bicep.
+
+Include environment configurations for Development and Production.
+
+Use managed identities and private networking where practical.
+
+Identify which resources can be stopped, scaled down, or deleted when not being used.
+
+## 10. Azure DevOps CI/CD
+
+Create Azure DevOps YAML pipelines.
+
+### CI pipeline
+- Restore dependencies.
+- Build Angular.
+- Build .NET services.
+- Execute unit tests.
+- Execute integration tests.
+- Perform code analysis.
+- Build Docker images.
+- Push images to Azure Container Registry.
+
+### CD pipeline
+- Provision Azure infrastructure using Bicep.
+- Deploy database migrations.
+- Deploy backend containers.
+- Configure API Management.
+- Deploy Angular frontend.
+- Configure application settings.
+- Run smoke tests.
+- Validate service health.
+
+Use reusable pipeline templates and environment-specific variables.
+
+Include development and production deployment stages with appropriate approvals.
+
+## 11. Testing
+
+Implement:
+- Angular unit tests.
+- Backend unit tests.
+- API integration tests.
+- Tenant isolation tests.
+- Authentication and authorization tests.
+- Workflow tests.
+- End-to-end onboarding tests.
+- Deployment smoke tests.
+
+Include a demonstration test scenario involving two different tenants to validate data isolation.
+
+## 12. Implementation Strategy
+
+Implement the application incrementally.
+
+Phase 1: Architecture and Design
+- Architecture diagrams.
+- Microservices decomposition.
+- Database model.
+- Tenant isolation strategy.
+- Authentication architecture.
+- Azure deployment architecture.
+- Implementation roadmap.
+
+Phase 2: Local Development Foundation
+- Angular skeleton.
+- ASP.NET Core services.
+- Local SQL database.
+- Docker Compose.
+- API contracts.
+- Basic application shell.
+
+Phase 3: Tenant Management
+- Tenant registration.
+- Tenant administration.
+- Tenant context resolution.
+- Tenant isolation.
+- Authentication and authorization.
+
+Phase 4: Workflow and Product Management
+- Registration approval workflow.
+- Tenant provisioning.
+- Subscription plans.
+- Product CRUD.
+- Tenant dashboards.
+
+Phase 5: Azure Deployment
+- Azure resource provisioning.
+- Containerization.
+- Azure API Management.
+- Azure SQL integration.
+- Azure Service Bus.
+- Azure Key Vault.
+- Azure monitoring.
+
+Phase 6: Azure DevOps
+- CI pipeline.
+- CD pipeline.
+- Automated infrastructure deployment.
+- Environment configuration.
+- Automated testing.
+
+Phase 7: Validation
+- Register two tenants.
+- Approve both tenants.
+- Provision both tenants.
+- Log in as users from each tenant.
+- Create products under each tenant.
+- Validate complete tenant data isolation.
+- Verify application monitoring and deployment pipelines.
+
+## 13. Mandatory Development Guidelines
+
+- Do not overengineer.
+- Do not generate all services and screens in a single step.
+- Do not introduce unnecessary frameworks or dependencies.
+- Prefer straightforward, understandable implementations.
+- Use production-relevant patterns without implementing every enterprise feature.
+- Provide complete working code for each implemented feature.
+- Include build and run instructions.
+- Include Docker configuration.
+- Include database migrations.
+- Include API documentation.
+- Include automated tests.
+- Document Azure resource provisioning and deployment.
+- Track estimated Azure costs and provide cost-saving recommendations.
+
+## 14. First Task
+
+Start with Phase 1.
+
+Produce the target-state architecture, microservices design, database design, tenant onboarding workflow, security architecture, Azure deployment architecture, repository structure, and implementation roadmap.
+
+Explain the architectural choices and trade-offs.
+
+Do not generate the complete application immediately.
+
+Proceed one phase at a time, ensuring the application builds and runs successfully at every stage.
+
+The ultimate objective is to have a working prototype deployed in Azure, accessible through a browser, with the ability to register, approve, provision, and operate multiple isolated tenants.

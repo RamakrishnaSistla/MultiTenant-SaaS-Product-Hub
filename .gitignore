@@ -1,0 +1,23 @@
+# Build output
+**/bin/
+**/obj/
+src/frontend/dist/
+src/frontend/.angular/
+node_modules/
+# Local data
+.data/
+**/.data/
+*.db
+*.db-shm
+*.db-wal
+# IDE
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.user
+# Secrets
+.env
+*.pfx
+infra/**/*.parameters.local.json
+scripts/demo/node_modules/
+.data-backup-*/

@@ -1,0 +1,12 @@
+﻿root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+# Short handler parameter names are deliberate.
+dotnet_diagnostic.CA1725.severity = none
+
+[tests/**.cs]
+# Descriptive test names use underscores.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CS8631.severity = none

@@ -1,0 +1,14 @@
+﻿sequenceDiagram
+  autonumber
+  actor B as Fabrikam admin
+  participant SPA as Angular
+  participant P as Product svc
+  participant PDB as product schema
+  B->>SPA: open /products/{contosoProductId}
+  SPA->>P: GET /api/products/{id} (Bearer: tenant_id = Fabrikam)
+  P->>P: TenantContext.TenantId = Fabrikam (from claims, never from the request)
+  P->>PDB: SELECT ... WHERE Id = @id AND TenantId = @fabrikam (global query filter)
+  PDB-->>P: no row
+  P-->>SPA: 404 problem details "Product was not found."
+  SPA->>SPA: toast error, navigate back to /products
+
